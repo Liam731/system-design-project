@@ -1,4 +1,4 @@
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlunparse
 
 MAX_URL_LENGTH = 2048
 
@@ -17,14 +17,32 @@ def is_blocked_domain(hostname: str | None) -> bool:
 
 def validate_url(url: str) -> str:
     """Format check, normalization, and blocklist validation."""
-    # TODO: Implement this function
-    #
-    # Design decision: normalization keeps the same destination URL mapping to
-    # the same token (no duplicates); blocklist validation prevents short links
-    # from becoming phishing vectors.
-    #
-    # Hints:
-    # 1. Validate: length within MAX_URL_LENGTH, scheme is http/https via
-    #    urlparse(), hostname is not in is_blocked_domain(). Raise ValueError otherwise.
-    # 2. Normalize and return: lowercase, strip trailing slash, upgrade http→https.
-    raise NotImplementedError("validate_url() is not yet implemented")
+    url = url.strip()
+    if not url:
+        raise ValueError("URL is required")
+    if len(url) > MAX_URL_LENGTH:
+        raise ValueError("URL exceeds max length")
+
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("Invalid URL scheme")
+    if is_blocked_domain(parsed.hostname):
+        raise ValueError("URL is on blocklist")
+
+    scheme = "https"
+    hostname = parsed.hostname.lower()
+    netloc = hostname
+    if parsed.port is not None:
+        netloc = f"{netloc}:{parsed.port}"
+
+    path = parsed.path.rstrip("/")
+    return urlunparse(
+        (
+            scheme,
+            netloc,
+            path,
+            "",
+            parsed.query,
+            parsed.fragment,
+        )
+    )
